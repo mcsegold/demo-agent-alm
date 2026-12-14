@@ -19,7 +19,12 @@ jobs:
         with:
           name: release
           path: release
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
       - uses: microsoft/powerplatform-actions/actions-install@v1
+        with:
+          add-tools-to-path: true
       - name: Sign in to ${{ inputs.target }}
         run: >
           pac auth create --githubFederated

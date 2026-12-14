@@ -17,7 +17,12 @@ jobs:
       SOLUTION: ${{ vars.SOLUTION_NAME }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
       - uses: microsoft/powerplatform-actions/actions-install@v1
+        with:
+          add-tools-to-path: true
       - name: Pack managed solution once
         run: >
           pac solution pack --zipfile "release/${SOLUTION}_managed.zip"
