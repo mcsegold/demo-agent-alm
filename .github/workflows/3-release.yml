@@ -1,0 +1,50 @@
+name: 3-release-prd
+# Runs when an export PR is merged to main. Merge = deploy to PRD.
+# Deploys the exact build which 2-validate-and-deploy-test put into TEST
+# for the PR's last commit. No rebuild.
+on:
+  push:
+    branches: [main]
+    paths: ['solutions/**', 'deployment-settings/**']
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: release-prd
+  cancel-in-progress: false
+jobs:
+  find-tested-build:
+    runs-on: ubuntu-latest
+    outputs:
+      run_id: ${{ steps.find.outputs.run_id }}
+    steps:
+      - name: Find the TEST run for this merge
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          PR=$(gh api "repos/$GH_REPO/commits/$SHA/pulls" \
+            -q '[.[] | select(.merged_at != null)][0] | "\(.number) \(.head.sha) \(.head.ref)"')
+          if [ -z "$PR" ] || [ "$PR" = "null" ]; then
+            echo "::error::Commit $SHA is not a merged pull request. PRD only deploys from a merged export PR."; exit 1
+          fi
+          read -r NUM HEAD_SHA HEAD_REF <<< "$PR"
+          RUN_ID=$(gh run list --workflow 2-validate-pr.yml --commit "$HEAD_SHA" --status success \
+            --limit 1 --json databaseId -q '.[0].databaseId')
+          if [ -z "$RUN_ID" ]; then
+            echo "::error::No successful TEST deployment for PR #$NUM ($HEAD_REF, commit $HEAD_SHA). Run 2-validate-and-deploy-test on $HEAD_REF first."; exit 1
+          fi
+          echo "PRD will get the build from TEST run $RUN_ID (PR #$NUM, $HEAD_REF, commit $HEAD_SHA)" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+
+  deploy-prd:
+    needs: find-tested-build
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      target: PRD
+      source_run_id: ${{ needs.find-tested-build.outputs.run_id }}

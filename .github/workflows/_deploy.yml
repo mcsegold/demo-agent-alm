@@ -1,1 +1,51 @@
-
+name: _deploy
+on:
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        required: true
+      source_run_id:
+        description: 'Run which holds the release artifact (empty = this run)'
+        type: string
+        required: false
+        default: ''
+permissions:
+  id-token: write
+  contents: read
+  actions: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target }}
+    env:
+      SOLUTION: ${{ vars.SOLUTION_NAME }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+          run-id: ${{ inputs.source_run_id != '' && inputs.source_run_id || github.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: microsoft/powerplatform-actions/actions-install@v1
+        with:
+          add-tools-to-path: true
+      - name: Sign in to ${{ inputs.target }}
+        run: >
+          pac auth create --githubFederated
+          --applicationId ${{ vars.CLIENT_ID }}
+          --tenant ${{ vars.TENANT_ID }}
+          --environment ${{ vars.POWERPLATFORM_URL }}
+      - name: Import managed solution
+        run: |
+          UPGRADE=""
+          if pac solution list | grep -q " $SOLUTION "; then UPGRADE="--stage-and-upgrade"; fi
+          pac solution import --path "release/${SOLUTION}_managed.zip" \
+            --settings-file "release/deployment-settings/${{ inputs.target }}.json" \
+            --async --activate-plugins $UPGRADE
+      - name: Publish agent
+        continue-on-error: true
+        run: pac copilot publish --bot "${{ vars.AGENT_SCHEMA_NAME }}"
