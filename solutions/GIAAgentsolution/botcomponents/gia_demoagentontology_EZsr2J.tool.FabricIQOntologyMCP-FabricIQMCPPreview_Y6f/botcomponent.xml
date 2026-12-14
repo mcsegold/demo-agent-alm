@@ -1,0 +1,11 @@
+<botcomponent schemaname="gia_demoagentontology_EZsr2J.tool.FabricIQOntologyMCP-FabricIQMCPPreview_Y6f">
+  <componenttype>9</componenttype>
+  <description>Unify enterprise semantics across data, models and logic to enable context-aware AI agents</description>
+  <iscustomizable>0</iscustomizable>
+  <name>Fabric IQ Ontology MCP — Fabric IQ MCP (Preview)</name>
+  <parentbotid>
+    <schemaname>gia_demoagentontology_EZsr2J</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

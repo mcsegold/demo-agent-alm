@@ -1,0 +1,29 @@
+{
+  "$kind": "BotConfiguration",
+  "settings": {
+    "WorkIqAddedByDefault": false
+  },
+  "recognizer": {
+    "$kind": "CLICopilotRecognizer"
+  },
+  "agentSettings": {
+    "$kind": "AgentSettings",
+    "model": {
+      "$kind": "ModelConfig",
+      "series": "Auto"
+    },
+    "instructions": {
+      "$kind": "Instructions",
+      "segments": [
+        {
+          "$kind": "StaticSegment",
+          "value": "You are weather specialist"
+        }
+      ]
+    },
+    "web": {
+      "$kind": "WebSettings",
+      "enableWebSearch": true
+    }
+  }
+}

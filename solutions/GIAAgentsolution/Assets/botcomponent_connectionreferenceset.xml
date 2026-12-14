@@ -1,0 +1,5 @@
+<botcomponent_connectionreferenceset>
+  <botcomponent_connectionreference botcomponentid.schemaname="gia_demoagentontology_EZsr2J.tool.FabricIQOntologyMCP-FabricIQMCPPreview_Y6f" connectionreferenceid.connectionreferencelogicalname="gia_demoagentontology_EZsr2J.cr.shared_fabriciqmcpserver.cc99719e3bac4963a087d75e0d1319dc">
+    <iscustomizable>1</iscustomizable>
+  </botcomponent_connectionreference>
+</botcomponent_connectionreferenceset>
