@@ -1,0 +1,39 @@
+name: 2-validate-pr
+on:
+  pull_request:
+    branches: [main]
+    paths: ['solutions/**', 'deployment-settings/**']
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    environment: DEV
+    env:
+      SOLUTION: ${{ vars.SOLUTION_NAME }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: microsoft/powerplatform-actions/actions-install@v1
+      - name: Pack managed from source
+        run: >
+          pac solution pack --zipfile "out/${SOLUTION}_managed.zip"
+          --folder "solutions/$SOLUTION" --packagetype Managed
+      - name: Check settings files exist
+        run: test -f deployment-settings/TEST.json && test -f deployment-settings/PRD.json
+      - name: Sign in to DEV (for Solution checker)
+        run: >
+          pac auth create --githubFederated
+          --applicationId ${{ vars.CLIENT_ID }}
+          --tenant ${{ vars.TENANT_ID }}
+          --environment ${{ vars.POWERPLATFORM_URL }}
+      - name: Solution checker
+        run: >
+          pac solution check --path "out/${SOLUTION}_managed.zip"
+          --geo "${{ vars.CHECKER_GEO }}" --outputDirectory checker
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checker-results
+          path: checker

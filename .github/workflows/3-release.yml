@@ -1,0 +1,41 @@
+name: 3-release
+on:
+  push:
+    branches: [main]
+    paths: ['solutions/**', 'deployment-settings/**']
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      SOLUTION: ${{ vars.SOLUTION_NAME }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: microsoft/powerplatform-actions/actions-install@v1
+      - name: Pack managed solution once
+        run: >
+          pac solution pack --zipfile "release/${SOLUTION}_managed.zip"
+          --folder "solutions/$SOLUTION" --packagetype Managed
+      - run: cp -r deployment-settings release/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release
+
+  deploy-test:
+    needs: build
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      target: TEST
+
+  deploy-prd:
+    needs: deploy-test
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      target: PRD

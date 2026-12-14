@@ -1,0 +1,38 @@
+name: _deploy
+on:
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        required: true
+permissions:
+  id-token: write
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target }}
+    env:
+      SOLUTION: ${{ vars.SOLUTION_NAME }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+      - uses: microsoft/powerplatform-actions/actions-install@v1
+      - name: Sign in to ${{ inputs.target }}
+        run: >
+          pac auth create --githubFederated
+          --applicationId ${{ vars.CLIENT_ID }}
+          --tenant ${{ vars.TENANT_ID }}
+          --environment ${{ vars.POWERPLATFORM_URL }}
+      - name: Import managed solution
+        run: |
+          UPGRADE=""
+          if pac solution list | grep -q " $SOLUTION "; then UPGRADE="--stage-and-upgrade"; fi
+          pac solution import --path "release/${SOLUTION}_managed.zip" \
+            --settings-file "release/deployment-settings/${{ inputs.target }}.json" \
+            --async --activate-plugins $UPGRADE
+      - name: Publish agent
+        continue-on-error: true
+        run: pac copilot publish --bot "${{ vars.AGENT_SCHEMA_NAME }}"

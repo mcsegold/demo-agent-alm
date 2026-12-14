@@ -1,0 +1,51 @@
+name: 1-export-from-dev
+on:
+  workflow_dispatch:
+    inputs:
+      description:
+        description: What changed
+        required: true
+permissions:
+  id-token: write
+  contents: write
+  pull-requests: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    environment: DEV
+    env:
+      SOLUTION: ${{ vars.SOLUTION_NAME }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: microsoft/powerplatform-actions/actions-install@v1
+      - name: Sign in to DEV
+        run: >
+          pac auth create --githubFederated
+          --applicationId ${{ vars.CLIENT_ID }}
+          --tenant ${{ vars.TENANT_ID }}
+          --environment ${{ vars.POWERPLATFORM_URL }}
+      - name: Export unmanaged and managed
+        run: |
+          mkdir -p out
+          pac solution export --name "$SOLUTION" --path "out/$SOLUTION.zip" --managed false --overwrite
+          pac solution export --name "$SOLUTION" --path "out/${SOLUTION}_managed.zip" --managed true --overwrite
+      - name: Unpack to source
+        run: >
+          pac solution unpack --zipfile "out/$SOLUTION.zip"
+          --folder "solutions/$SOLUTION" --packagetype Both
+          --allowDelete true --allowWrite true
+      - name: Open pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BRANCH="export/${{ github.run_number }}"
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add "solutions/$SOLUTION"
+          git commit -m "Export from DEV: ${{ inputs.description }}"
+          git push origin "$BRANCH"
+          gh pr create --base main --head "$BRANCH" \
+            --title "Export from DEV: ${{ inputs.description }}" \
+            --body "Exported by run ${{ github.run_id }}"
+          gh workflow run 2-validate-pr.yml --ref "$BRANCH"
