@@ -1,0 +1,16 @@
+{
+  "EnvironmentVariables": [],
+  "ConnectionReferences": [
+    {
+      "LogicalName": "gia_demoagentontology_EZsr2J.cr.shared_fabriciqmcpserver.cc99719e3bac4963a087d75e0d1319dc",
+      "ConnectionId": "5f2d5fd05b4940d6a731015d3b6f1622",
+      "ConnectorId": "/providers/Microsoft.PowerApps/apis/shared_fabriciqmcpserver"
+    }
+  ],
+  "CopilotAgents": [
+    {
+      "AadGroupId": "00000000-0000-0000-0000-000000000000",
+      "Name": "gia_demoagentontology_EZsr2J"
+    }
+  ]
+}
