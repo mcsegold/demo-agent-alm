@@ -1,0 +1,68 @@
+name: 2-validate-and-deploy-test
+# Runs on every export/* branch (started by 1-export-from-dev, or by your own
+# commit to the branch). Validates, builds the managed solution once and
+# deploys it to TEST. Nothing goes to main here. PRD happens on merge (3-release).
+on:
+  push:
+    branches: ['export/**']
+    paths: ['solutions/**', 'deployment-settings/**']
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+  actions: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    environment: DEV
+    env:
+      SOLUTION: ${{ vars.SOLUTION_NAME }}
+    steps:
+      - name: Only export branches
+        if: ${{ !startsWith(github.ref, 'refs/heads/export/') }}
+        run: |
+          echo "::error::Run this workflow on an export/* branch, not ${{ github.ref_name }}."
+          exit 1
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: microsoft/powerplatform-actions/actions-install@v1
+        with:
+          add-tools-to-path: true
+      - name: Check settings files exist
+        run: test -f deployment-settings/TEST.json && test -f deployment-settings/PRD.json
+      - name: Pack managed solution once
+        run: >
+          pac solution pack --zipfile "release/${SOLUTION}_managed.zip"
+          --folder "solutions/$SOLUTION" --packagetype Managed
+      - run: cp -r deployment-settings release/
+      - name: Sign in to DEV (for Solution checker)
+        run: >
+          pac auth create --githubFederated
+          --applicationId ${{ vars.CLIENT_ID }}
+          --tenant ${{ vars.TENANT_ID }}
+          --environment ${{ vars.POWERPLATFORM_URL }}
+      - name: Solution checker
+        run: >
+          pac solution check --path "release/${SOLUTION}_managed.zip"
+          --geo "${{ vars.CHECKER_GEO }}" --outputDirectory checker
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checker-results
+          path: checker
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release
+          retention-days: 90
+
+  deploy-test:
+    needs: validate
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      target: TEST
