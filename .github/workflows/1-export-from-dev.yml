@@ -9,6 +9,7 @@ permissions:
   id-token: write
   contents: write
   pull-requests: write
+  actions: write
 jobs:
   export:
     runs-on: ubuntu-latest
@@ -32,13 +33,13 @@ jobs:
       - name: Export unmanaged and managed
         run: |
           mkdir -p out
-          pac solution export --name "$SOLUTION" --path "out/$SOLUTION.zip" --managed false --overwrite
-          pac solution export --name "$SOLUTION" --path "out/${SOLUTION}_managed.zip" --managed true --overwrite
+          pac solution export --name "$SOLUTION" --path "out/$SOLUTION.zip" --overwrite
+          pac solution export --name "$SOLUTION" --path "out/${SOLUTION}_managed.zip" --managed --overwrite
       - name: Unpack to source
         run: >
           pac solution unpack --zipfile "out/$SOLUTION.zip"
           --folder "solutions/$SOLUTION" --packagetype Both
-          --allowDelete true --allowWrite true
+          --allowDelete --allowWrite
       - name: Open pull request
         env:
           GH_TOKEN: ${{ github.token }}
