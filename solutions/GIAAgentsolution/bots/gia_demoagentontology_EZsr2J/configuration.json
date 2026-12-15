@@ -17,7 +17,7 @@
       "segments": [
         {
           "$kind": "StaticSegment",
-          "value": "You are weather specialist"
+          "value": "You are Fabric IQ Agent"
         }
       ]
     },
