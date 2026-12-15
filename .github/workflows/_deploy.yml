@@ -54,7 +54,7 @@ jobs:
         run: |
           set +e
           GUID='[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
-          FETCH="<fetch top='1'><entity name='bot'><attribute name='botid'/><attribute name='schemaname'/><filter><condition attribute='schemaname' operator='eq' value='$AGENT'/></filter></entity></fetch>"
+          FETCH="<fetch><entity name='bot'><attribute name='botid'/><attribute name='schemaname'/><filter><condition attribute='schemaname' operator='eq' value='$AGENT'/></filter></entity></fetch>"
           echo "--- pac env fetch ---"
           OUT=$(pac env fetch --xml "$FETCH" 2>&1); echo "$OUT"
           BOT_ID=$(echo "$OUT" | grep -i "$AGENT" | grep -viE "connected|$CLIENT_ID" | grep -oE "$GUID" | head -1)
@@ -62,6 +62,11 @@ jobs:
             echo "--- pac copilot list (fallback) ---"
             OUT=$(pac copilot list 2>&1); echo "$OUT"
             BOT_ID=$(echo "$OUT" | grep -i "$AGENT" | grep -oE "$GUID" | head -1)
+            # the list shows display names, not schema names: if there is only one agent, use it
+            ROWS=$(echo "$OUT" | grep -viE "connected" | grep -E "$GUID")
+            if [ -z "$BOT_ID" ] && [ "$(echo "$ROWS" | grep -c .)" = "1" ]; then
+              BOT_ID=$(echo "$ROWS" | grep -oE "$GUID" | head -1)
+            fi
           fi
           if [ -z "$BOT_ID" ]; then echo "::warning::Could not find the bot ID for $AGENT. Publish the agent in Copilot Studio."; exit 1; fi
           echo "Agent $AGENT has bot ID $BOT_ID"
