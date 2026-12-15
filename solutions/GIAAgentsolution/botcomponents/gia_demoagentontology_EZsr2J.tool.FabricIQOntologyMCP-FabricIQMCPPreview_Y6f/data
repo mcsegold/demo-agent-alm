@@ -1,0 +1,5 @@
+kind: McpTool
+authMode: Invoker
+connectionReference: gia_demoagentontology_EZsr2J.cr.shared_fabriciqmcpserver.cc99719e3bac4963a087d75e0d1319dc
+connectorId: /providers/Microsoft.PowerApps/apis/shared_fabriciqmcpserver
+operationId: mcp_FabricIQOntology
