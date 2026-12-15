@@ -50,13 +50,22 @@ jobs:
         continue-on-error: true
         env:
           AGENT: ${{ vars.AGENT_SCHEMA_NAME }}
+          CLIENT_ID: ${{ vars.CLIENT_ID }}
         run: |
-          FETCH="<fetch top='1'><entity name='bot'><attribute name='botid'/><filter><condition attribute='schemaname' operator='eq' value='$AGENT'/></filter></entity></fetch>"
-          OUT=$(pac env fetch --xml "$FETCH")
-          echo "$OUT"
-          # skip pac's "Connected as <client id>" lines, take the botid from the result row
-          BOT_ID=$(echo "$OUT" | grep -viE 'connected|${{ vars.CLIENT_ID }}' \
-            | grep -oiE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
-          if [ -z "$BOT_ID" ]; then echo "::error::Agent $AGENT not found in this environment"; exit 1; fi
+          set +e
+          GUID='[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+          FETCH="<fetch top='1'><entity name='bot'><attribute name='botid'/><attribute name='schemaname'/><filter><condition attribute='schemaname' operator='eq' value='$AGENT'/></filter></entity></fetch>"
+          echo "--- pac env fetch ---"
+          OUT=$(pac env fetch --xml "$FETCH" 2>&1); echo "$OUT"
+          BOT_ID=$(echo "$OUT" | grep -i "$AGENT" | grep -viE "connected|$CLIENT_ID" | grep -oE "$GUID" | head -1)
+          if [ -z "$BOT_ID" ]; then
+            echo "--- pac copilot list (fallback) ---"
+            OUT=$(pac copilot list 2>&1); echo "$OUT"
+            BOT_ID=$(echo "$OUT" | grep -i "$AGENT" | grep -oE "$GUID" | head -1)
+          fi
+          if [ -z "$BOT_ID" ]; then echo "::warning::Could not find the bot ID for $AGENT. Publish the agent in Copilot Studio."; exit 1; fi
           echo "Agent $AGENT has bot ID $BOT_ID"
           pac copilot publish --bot "$BOT_ID"
+          RC=$?
+          if [ $RC -ne 0 ]; then echo "::warning::Publish as CopilotSP failed. Publish the agent in Copilot Studio."; fi
+          exit $RC
